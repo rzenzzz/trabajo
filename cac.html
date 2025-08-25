@@ -1,0 +1,112 @@
+<!-- index.html -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Calculadora</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="calc" role="application" aria-label="Calculadora">
+    <div class="calc__screen" aria-live="polite" id="screen">0</div>
+
+    <div class="calc__keys">
+      <button class="key key--func" data-action="clear" aria-label="Borrar todo">AC</button>
+      <button class="key key--func" data-action="del" aria-label="Borrar último">DEL</button>
+      <button class="key key--func" data-action="sign" aria-label="Cambiar signo">±</button>
+      <button class="key key--op" data-value="/" aria-label="Dividir">÷</button>
+
+      <button class="key" data-value="7">7</button>
+      <button class="key" data-value="8">8</button>
+      <button class="key" data-value="9">9</button>
+      <button class="key key--op" data-value="*" aria-label="Multiplicar">×</button>
+
+      <button class="key" data-value="4">4</button>
+      <button class="key" data-value="5">5</button>
+      <button class="key" data-value="6">6</button>
+      <button class="key key--op" data-value="-" aria-label="Restar">−</button>
+
+      <button class="key" data-value="1">1</button>
+      <button class="key" data-value="2">2</button>
+      <button class="key" data-value="3">3</button>
+      <button class="key key--op" data-value="+" aria-label="Sumar">+</button>
+
+      <button class="key key--wide" data-value="0">0</button>
+      <button class="key" data-value=".">.</button>
+      <button class="key key--equals" data-action="equals" aria-label="Resultado">=</button>
+    </div>
+  </main>
+
+  <script>
+    const screen = document.getElementById('screen');
+    let current = '0';
+    let previous = null;
+    let operator = null;
+    let justEvaluated = false;
+
+    const update = () => { screen.textContent = current; };
+
+    const inputDigit = (d) => {
+      if (justEvaluated && !operator) { current = '0'; justEvaluated = false; }
+      if (current === '0' && d !== '.') current = d;
+      else if (d === '.' && current.includes('.')) return;
+      else current += d;
+      update();
+    };
+
+    const setOperator = (op) => {
+      if (operator && previous !== null && !justEvaluated) compute();
+      previous = current;
+      operator = op;
+      justEvaluated = false;
+      current = '0';
+      update();
+    };
+
+    const compute = () => {
+      const a = parseFloat(previous ?? '0');
+      const b = parseFloat(current);
+      if (operator === '+') current = (a + b).toString();
+      if (operator === '-') current = (a - b).toString();
+      if (operator === '*') current = (a * b).toString();
+      if (operator === '/') current = b === 0 ? '∞' : (a / b).toString();
+      previous = null;
+      operator = null;
+      justEvaluated = true;
+      update();
+    };
+
+    const clearAll = () => { current = '0'; previous = null; operator = null; justEvaluated = false; update(); };
+    const delOne = () => { if (justEvaluated) return; current = current.length > 1 ? current.slice(0, -1) : '0'; update(); };
+    const toggleSign = () => { if (current === '0') return; current = current.startsWith('-') ? current.slice(1) : '-' + current; update(); };
+
+    document.querySelectorAll('.key').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const val = btn.dataset.value;
+        const action = btn.dataset.action;
+        if (val !== undefined) {
+          if (['+', '-', '*', '/'].includes(val)) setOperator(val);
+          else inputDigit(val);
+        } else if (action === 'equals') compute();
+           else if (action === 'clear') clearAll();
+           else if (action === 'del') delOne();
+           else if (action === 'sign') toggleSign();
+      });
+    });
+
+    // Soporte de teclado
+    window.addEventListener('keydown', (e) => {
+      const k = e.key;
+      if (/\d/.test(k)) return inputDigit(k);
+      if (k === '.') return inputDigit('.');
+      if (['+', '-', '*', '/'].includes(k)) return setOperator(k);
+      if (k === 'Enter' || k === '=') return compute();
+      if (k === 'Backspace') return delOne();
+      if (k.toLowerCase() === 'c') return clearAll();
+    });
+
+    update();
+  </script>
+</body>
+</html>
